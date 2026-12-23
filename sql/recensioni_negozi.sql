@@ -37,6 +37,12 @@ create index if not exists recensioni_negozi_utente  on public.recensioni_negozi
 
 alter table public.recensioni_negozi enable row level security;
 
+-- Chi non ha fatto l'accesso la tabella non la tocca nemmeno: le regole qui
+-- sotto gli darebbero comunque zero righe, ma è meglio che la domanda sia
+-- rifiutata che risposta a vuoto. Gli anonimi leggono dalla vista.
+revoke all on public.recensioni_negozi from anon;
+revoke all on sequence public.recensioni_negozi_id_seq from anon;
+
 drop policy if exists "recensioni: leggi le tue"     on public.recensioni_negozi;
 drop policy if exists "recensioni: scrivi la tua"    on public.recensioni_negozi;
 drop policy if exists "recensioni: correggi la tua"  on public.recensioni_negozi;
