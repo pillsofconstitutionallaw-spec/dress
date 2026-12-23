@@ -1,12 +1,60 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAnon } from "@/lib/supabaseClient";
 import { readJson } from "@/lib/authServer";
-import { arricchisci, coloriVoluti, comeLoHaiChiamato, distribuisci, perChiCerca, senzaDoppioni } from "@/lib/capiPalette";
+import { arricchisci, coloriVoluti, comeLoHaiChiamato, distanzaDallaPalette, distribuisci, perChiCerca, senzaDoppioni } from "@/lib/capiPalette";
 import { esisteNellaTuaTaglia, taglieDa } from "@/lib/taglie";
 import { paroleDelloStile } from "@/lib/stiliCapi";
 import { paroleEspanse } from "@/lib/sinonimi";
 
 export const runtime = "nodejs";
+
+// Le colonne che restituisce capi_per_palette_v2, lette direttamente dalla
+// tabella. La descrizione è la più pesante e serve solo a pesare le parole
+// scritte nella casella: senza parole non si legge.
+const COLONNE = "id,negozio,marca,titolo,url,immagine,prezzo,prezzo_pieno,categoria,genere,taglie,"
+  + "colore_nome,colore_hex,colore_l,colore_a,colore_b,tessuto,qualita,fast_fashion";
+
+/**
+ * I capi di un negozio solo, dei colori voluti.
+ *
+ * Non passa dalle due ricerche del database: quelle partono dai colori o
+ * dalle parole e scorrono tutto il catalogo, e un negozio è al più qualche
+ * migliaio di righe, che si leggono in fretta con l'indice sul negozio. Il
+ * filtro sui colori, sul genere e sulle parole si fa poi qui, con le stesse
+ * regole delle altre ricerche.
+ *
+ * Una lettura restituisce al massimo mille righe: chi ne ha di più si legge
+ * a pagine, fino a tre.
+ */
+async function capiDelNegozio(supabase, { negozio, voluti, min, max, escludiFast, conDescrizione, paroleStile }) {
+  const righe = [];
+  for (let pagina = 0; pagina < 3; pagina++) {
+    let q = supabase
+      .from("prodotti")
+      .select(conDescrizione ? `${COLONNE},descrizione` : COLONNE)
+      .eq("negozio", negozio)
+      .eq("disponibile", true)
+      .order("id")
+      .range(pagina * 1000, pagina * 1000 + 999);
+    if (min) q = q.gte("prezzo", Number(min));
+    if (max) q = q.lte("prezzo", Number(max));
+    if (escludiFast) q = q.not("fast_fashion", "is", true);
+    const { data, error } = await q;
+    if (error) return { error };
+    righe.push(...(data || []));
+    if ((data || []).length < 1000) break;
+  }
+  // Lo stile, se è scelto e non c'è una parola scritta, si cerca nel titolo e
+  // nella categoria: è quello che fa il database nelle altre ricerche.
+  const chiavi = (paroleStile || []).map((k) => k.toLowerCase());
+  const nelloStile = (c) => !chiavi.length
+    || chiavi.some((k) => `${c.titolo || ""} ${c.categoria || ""}`.toLowerCase().includes(k));
+  const data = righe
+    .filter((c) => c.genere !== "bambino" && nelloStile(c))
+    .map((c) => ({ ...c, distanza: distanzaDallaPalette(c, voluti) }))
+    .filter((c) => c.distanza !== null);
+  return { data };
+}
 
 // Trova nel catalogo i capi dei colori della palette.
 //
@@ -21,6 +69,9 @@ export async function POST(req) {
   if (badJson) return badJson;
 
   const { palette, min, max, genere, stile = null, capo = null, colore = null, escludiFast = false, quanti = 48 } = body || {};
+  // Un negozio solo: arriva da «Guarda i suoi capi» sulla mappa. Il nome si
+  // passa così com'è al database, che lo confronta e basta.
+  const negozio = typeof body?.negozio === "string" && body.negozio.trim() ? body.negozio.trim().slice(0, 80) : null;
   const tue = taglieDa(body?.taglie);
   if (!Array.isArray(palette) || !palette.length) {
     return NextResponse.json({ error: "SERVE_LA_PALETTE" }, { status: 400 });
@@ -118,14 +169,17 @@ export async function POST(req) {
    * Il caso peggiore misurato — nessun genere, fast fashion incluso,
    * quattrocento righe, parola comune — sta a 1,4 secondi: metà del limite.
    */
-  const risposta = await cerca(voluti);
+  const risposta = negozio
+    ? await capiDelNegozio(supabase, { negozio, voluti, min, max, escludiFast, conDescrizione: Boolean(paroleCapo?.length),
+        paroleStile: !paroleCapo?.length && stile ? paroleDelloStile(stile) : null })
+    : await cerca(voluti);
   let data = risposta.data || [];
   let error = risposta.error || null;
 
   // Se anche così non ci sta, si ripiega sui colori che contano: la palette
   // ne segna cinque come principali, ed è su quelli che l'analisi si è
   // sbilanciata. Una risposta più stretta, non una sbagliata.
-  if (error && /timeout|57014|canceling statement/i.test(error.message || "")) {
+  if (!negozio && error && /timeout|57014|canceling statement/i.test(error.message || "")) {
     const principali = voluti.filter((c) => c.principale);
     const ridotti = principali.length >= 3 ? principali : voluti.slice(0, 5);
     const ripiego = await cerca(ridotti);

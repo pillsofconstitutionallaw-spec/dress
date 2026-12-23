@@ -3076,3 +3076,14 @@ test("se nessun server della mappa risponde, si dice", async () => {
     /uno\.test: 504; due\.test: 504/,
   );
 });
+
+test("la soglia dei colori per i capi di un negozio è quella del database", async () => {
+  const { distanzaDallaPalette } = await import("@/lib/capiPalette");
+  const voluti = [{ lab: { L: 50, a: 0, b: 0 } }, { lab: { L: 90, a: 0, b: 0 } }];
+  assert.equal(distanzaDallaPalette({ colore_l: 50, colore_a: 30, colore_b: 0 }, voluti), 30);
+  assert.equal(distanzaDallaPalette({ colore_l: 50, colore_a: 34, colore_b: 0 }, voluti), 34);
+  assert.equal(distanzaDallaPalette({ colore_l: 50, colore_a: 35, colore_b: 0 }, voluti), null);
+  // Vince il colore più vicino, non il primo.
+  assert.equal(distanzaDallaPalette({ colore_l: 88, colore_a: 0, colore_b: 0 }, voluti), 2);
+  assert.equal(distanzaDallaPalette({ colore_l: null, colore_a: 0, colore_b: 0 }, voluti), null);
+});

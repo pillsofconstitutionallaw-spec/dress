@@ -33,12 +33,15 @@ export default function Cerca() {
   const [stile, setStile] = useState("");
   const [stiliDisponibili, setStiliDisponibili] = useState([]);
   const [tagli, setTagli] = useState([]);
+  // Un negozio solo, quando si arriva da «Guarda i suoi capi» sulla mappa.
+  const [negozio, setNegozio] = useState("");
 
   // Se si arriva da un capo suggerito ("mocassini in pelle marrone"), la
   // casella è già compilata: il consiglio deve portare da qualche parte.
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("capo");
-    if (q) setCapo(q);
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("capo")) setCapo(p.get("capo"));
+    if (p.get("negozio")) setNegozio(p.get("negozio").slice(0, 80));
   }, []);
 
   // Cosa si porta adesso, contato sul catalogo.
@@ -96,6 +99,7 @@ export default function Cerca() {
             colore: colore || null,
             escludiFast, quanti: 48,
             taglie,
+            negozio: negozio || null,
           }),
         });
         const dati = await res.json().catch(() => null);
@@ -118,7 +122,7 @@ export default function Cerca() {
       vivo = false;
       clearTimeout(quando);
     };
-  }, [palette, min, max, genere, stile, capo, colore, escludiFast, tentativo, taglie]);
+  }, [palette, min, max, genere, stile, capo, colore, escludiFast, tentativo, taglie, negozio]);
 
   // Anche la ricerca fuori tiene conto di chi sei: prima il tasto diceva
   // "cerca nei 48 negozi scelti" e ce li infilava tutti, Kocca e Pinko
@@ -140,6 +144,26 @@ export default function Cerca() {
     <div className="wrap" style={{ paddingTop: 48, paddingBottom: 48, maxWidth: 760 }}>
       <h1 className="h2">Cerca un capo</h1>
       <p className="muted" style={{ margin: "8px 0 0" }}>Descrivilo come lo diresti a voce.</p>
+      {negozio ? (
+        <div className="chips" style={{ marginTop: 16 }}>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed="true"
+            aria-label={`Togli il filtro: solo ${negozio}`}
+            onClick={() => {
+              setNegozio("");
+              // Via anche dall'indirizzo: tornando indietro o ricaricando,
+              // il filtro tolto non deve ricomparire.
+              const u = new URL(window.location.href);
+              u.searchParams.delete("negozio");
+              window.history.replaceState(null, "", u);
+            }}
+          >
+            Solo {negozio} <span aria-hidden="true" style={{ marginLeft: 6 }}>×</span>
+          </button>
+        </div>
+      ) : null}
 
       <div style={{ display: "grid", gap: 22, marginTop: 24 }}>
         <div>

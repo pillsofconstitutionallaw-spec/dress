@@ -249,7 +249,10 @@ function DettagliNegozio({ negozio: n }) {
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
           {n.quantiInCatalogo
             ? `Di questo negozio abbiamo ${n.quantiInCatalogo.toLocaleString("it-IT")} capi, con prezzi e colori.`
-            : "Questo negozio è fra quelli che seguiamo."}
+            : "Questo negozio è fra quelli che seguiamo."}{" "}
+          {n.quantiInCatalogo ? (
+            <Link href={`/cerca?negozio=${encodeURIComponent(n.inCatalogo)}`}>Guarda quelli dei tuoi colori</Link>
+          ) : null}
         </p>
       ) : n.seguito ? (
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
