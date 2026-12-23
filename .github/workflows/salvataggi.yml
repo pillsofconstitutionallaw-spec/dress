@@ -26,6 +26,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # GitHub spegne i lavori programmati di un repository pubblico dopo
+  # sessanta giorni senza commit. È successo: l'ultimo commit era del 10
+  # ottobre, il 9 dicembre i due lavori notturni si sono spenti in silenzio,
+  # senza importazioni Supabase ha messo in pausa il progetto e il 23
+  # dicembre l'app non si apriva più.
+  #
+  # Riaccenderli ogni notte, anche quando sono già accesi, fa ripartire il
+  # conto dei sessanta giorni. Sta in un lavoro suo, così gira anche se
+  # quello accanto fallisce, e sta in tutti e due i file: basta che uno dei
+  # due parta per tenere vivi entrambi.
+  tieni-acceso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Riaccendi i lavori notturni
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for lavoro in catalogo.yml salvataggi.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$lavoro/enable"
+            echo "$lavoro acceso"
+          done
+
   salva:
     runs-on: ubuntu-latest
     timeout-minutes: 15
