@@ -11,7 +11,9 @@ export default function Avatar({ foto, nome, cognome, colore = "#1B2A41", lato =
         width: lato,
         height: lato,
         flex: `0 0 ${lato}px`,
-        background: foto ? "var(--stone)" : colore,
+        // Senza foto e senza iniziali c'era un quadrato blu con un puntino
+        // in mezzo, che sembrava un errore. Adesso è una sagoma su grigio.
+        background: foto || !iniziali ? "var(--stone)" : colore,
         display: "grid",
         placeItems: "center",
         overflow: "hidden",
@@ -20,6 +22,12 @@ export default function Avatar({ foto, nome, cognome, colore = "#1B2A41", lato =
     >
       {foto ? (
         <img src={foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      ) : !iniziali ? (
+        <svg width={lato * 0.46} height={lato * 0.46} viewBox="0 0 24 24" fill="none" stroke="var(--greige)"
+          strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+        </svg>
       ) : (
         <span
           style={{
@@ -31,7 +39,7 @@ export default function Avatar({ foto, nome, cognome, colore = "#1B2A41", lato =
             letterSpacing: "0.02em",
           }}
         >
-          {iniziali || "•"}
+          {iniziali}
         </span>
       )}
     </div>
