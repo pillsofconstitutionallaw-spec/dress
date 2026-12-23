@@ -80,7 +80,7 @@ export default function Scopri() {
             </div>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Link href="/dashboard" className="btn">Apri Dashboard</Link>
+            <Link href="/dashboard" className="btn">Apri i preferiti</Link>
             <Link href="/start" className="btn ghost">Nuova analisi</Link>
             <button className="btn" onClick={saveToCloud}>Salva su cloud</button>
           </div>
