@@ -3108,3 +3108,29 @@ test("una media si mostra solo da tre recensioni in su", async () => {
   assert.equal(scriviMedia(4.3), "4,3");
   assert.equal(scriviMedia(5), "5,0");
 });
+
+test("un negozio solo non si prende i risultati: oltre il tetto va in fondo", async () => {
+  const { conPiuNegozi } = await import("@/lib/capiPalette");
+  const capi = [
+    ...Array.from({ length: 10 }, (_, i) => ({ id: `f${i}`, negozio: "Frau" })),
+    { id: "l1", negozio: "Loriblu" }, { id: "p1", negozio: "Pinko" }, { id: "l2", negozio: "Loriblu" },
+  ];
+  const ordinati = conPiuNegozi(capi, 4).map((c) => c.id);
+  // I primi quattro di Frau restano dov'erano, poi vengono gli altri negozi,
+  // e solo dopo il resto di Frau, nel suo ordine.
+  assert.deepEqual(ordinati, ["f0", "f1", "f2", "f3", "l1", "p1", "l2", "f4", "f5", "f6", "f7", "f8", "f9"]);
+  // Nessun capo perso, nessuno doppio.
+  assert.equal(new Set(ordinati).size, capi.length);
+});
+
+test("ogni negozio porta alle sue recensioni su Google Maps, senza chiave", () => {
+  const [n] = negoziDaOsm([{ id: 1, lat: 40.836, lon: 14.249, tags: {
+    name: "Sartoria", shop: "clothes", "addr:street": "Via Toledo", "addr:housenumber": "120", "addr:city": "Napoli" } }],
+    { lat: 40.8359, lon: 14.2488 });
+  const u = new URL(n.recensioniGoogle);
+  assert.equal(u.origin + u.pathname, "https://www.google.com/maps/search/");
+  assert.equal(u.searchParams.get("query"), "Sartoria Via Toledo 120, Napoli");
+  assert.equal(u.searchParams.get("key"), null);
+  const [m] = negoziDaOsm([{ id: 2, lat: 40.836, lon: 14.249, tags: { name: "Bottega", shop: "clothes" } }], { lat: 40.8359, lon: 14.2488 });
+  assert.equal(new URL(m.recensioniGoogle).searchParams.get("query"), "Bottega 40.836,14.249");
+});

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAnon } from "@/lib/supabaseClient";
 import { readJson } from "@/lib/authServer";
-import { arricchisci, coloriVoluti, comeLoHaiChiamato, distanzaDallaPalette, distribuisci, perChiCerca, senzaDoppioni } from "@/lib/capiPalette";
+import { arricchisci, coloriVoluti, comeLoHaiChiamato, conPiuNegozi, distanzaDallaPalette, distribuisci, perChiCerca, senzaDoppioni } from "@/lib/capiPalette";
 import { esisteNellaTuaTaglia, taglieDa } from "@/lib/taglie";
 import { paroleDelloStile } from "@/lib/stiliCapi";
 import { paroleEspanse } from "@/lib/sinonimi";
@@ -214,8 +214,10 @@ export async function POST(req) {
   // sbagliato, e i capi senza genere scritto in fondo invece che in mezzo.
   // E via quelli che nella tua taglia non esistono — solo quando è sicuro:
   // vedi lib/taglie.js.
-  const scelti = perChiCerca(ordinati, genere)
-    .filter((c) => esisteNellaTuaTaglia(c, tue))
+  const adatti = perChiCerca(ordinati, genere).filter((c) => esisteNellaTuaTaglia(c, tue));
+  // E più negozi possibile in pagina: uno su otto al massimo, prima che gli
+  // altri abbiano avuto il loro posto. Non se si guarda un negozio solo.
+  const scelti = (negozio ? adatti : conPiuNegozi(adatti, Math.max(4, Math.ceil(quantiNeVoglio / 8))))
     .slice(0, quantiNeVoglio);
 
   return NextResponse.json({ ok: true, capi: scelti, quanti: scelti.length });

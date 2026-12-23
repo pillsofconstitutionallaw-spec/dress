@@ -268,6 +268,7 @@ function DettagliNegozio({ negozio: n }) {
           Indicazioni
         </a>
         {n.sito ? <a href={n.sito} target="_blank" rel="noopener noreferrer" style={link}>Sito</a> : null}
+        <a href={n.recensioniGoogle} target="_blank" rel="noopener noreferrer" style={link}>Recensioni su Google</a>
         {n.social?.map((s) => (
           <a key={s.nome} href={s.url} target="_blank" rel="noopener noreferrer" style={link}>{s.nome}</a>
         ))}

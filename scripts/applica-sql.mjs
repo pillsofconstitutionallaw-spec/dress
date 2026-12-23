@@ -50,6 +50,7 @@ const ORDINE = [
   "armadio.sql",            // i capi che uno ha già, e le foto in un secchio non pubblico
   "recensioni_negozi.sql",  // le recensioni dei negozi della mappa, e le medie
   "pulizia_automatica.sql", // il catalogo che si pulisce da solo, e otto secondi agli anonimi
+  "piani_su_misura.sql",    // le ricerche pianificate ogni volta sui valori veri
 ];
 
 function leggiAmbiente() {
