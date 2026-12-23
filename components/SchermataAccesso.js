@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
 import ModuloIscrizione from "@/components/ModuloIscrizione";
-import { accessoAttivo, entraCon, entraConImpronta, getUser, hasAccounts, improntaAttivaQui, passkeyAttive, questoApparecchioSaFarlo, recuperaPassword, register, registraQuestoApparecchio, resendConfirmation, signIn } from "@/lib/session";
+import { accessoAttivo, archivioRaggiungibile, entraCon, entraConImpronta, getUser, hasAccounts, improntaAttivaQui, passkeyAttive, questoApparecchioSaFarlo, recuperaPassword, register, registraQuestoApparecchio, resendConfirmation, signIn } from "@/lib/session";
 import { prossimaTappa } from "@/lib/prossimaTappa";
 
 // La prima schermata: il marchio e due tasti. Niente altro.
@@ -31,6 +31,23 @@ export default function SchermataAccesso() {
   // riscriverla più, non in fondo a una pagina di impostazioni.
   const [proponiImpronta, setProponiImpronta] = useState(false);
   const [attivando, setAttivando] = useState(false);
+  // null finché non si sa, poi true o false. Se gli account non rispondono
+  // si dice subito, invece di lasciar scrivere una password che non può
+  // arrivare da nessuna parte.
+  const [archivio, setArchivio] = useState(null);
+  const [riprovando, setRiprovando] = useState(false);
+
+  async function controllaArchivio() {
+    setRiprovando(true);
+    const ok = await archivioRaggiungibile();
+    setArchivio(ok);
+    setRiprovando(false);
+    return ok;
+  }
+
+  useEffect(() => {
+    if (hasAccounts()) controllaArchivio();
+  }, []);
 
   useEffect(() => {
     if (!hasAccounts()) return;
@@ -211,7 +228,22 @@ export default function SchermataAccesso() {
           </div>
         )}
 
-        {!attesa && hasAccounts() && !inviata && !modo && !proponiImpronta && (
+        {!attesa && hasAccounts() && archivio === false && !inviata && !proponiImpronta && (
+          <div className="entra-morbido" style={{ display: "grid", gap: 12, textAlign: "center" }}>
+            <strong style={{ fontSize: 17 }}>Gli account sono fermi</strong>
+            <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>
+              In questo momento non riusciamo a raggiungere il nostro archivio, quindi accedere e
+              iscriversi non funziona. Non dipende da te. Puoi cominciare lo stesso: quello che fai
+              resta su questo telefono.
+            </p>
+            <button className="btn-app" onClick={() => router.push("/start")}>Comincia senza account</button>
+            <button className="btn-app chiaro" onClick={controllaArchivio} disabled={riprovando}>
+              {riprovando ? "Controllo…" : "Riprova"}
+            </button>
+          </div>
+        )}
+
+        {!attesa && hasAccounts() && archivio !== false && !inviata && !modo && !proponiImpronta && (
           <div className="entra-morbido" style={{ display: "grid", gap: 12, animationDelay: "600ms" }}>
             {/* Un tasto solo per il primo ingresso e per tutti quelli dopo:
                 OAuth non distingue "iscriviti" da "accedi".
@@ -285,11 +317,11 @@ export default function SchermataAccesso() {
           </div>
         )}
 
-        {!attesa && hasAccounts() && !inviata && modo === "iscriviti" && (
+        {!attesa && hasAccounts() && archivio !== false && !inviata && modo === "iscriviti" && (
           <ModuloIscrizione onIscritto={iscriviti} onIndietro={() => setModo(null)} />
         )}
 
-        {!attesa && hasAccounts() && !inviata && modo === "accedi" && (
+        {!attesa && hasAccounts() && archivio !== false && !inviata && modo === "accedi" && (
           <form onSubmit={invia} className="entra-morbido" style={{ display: "grid", gap: 10 }}>
             <input className="control-app" type="text" placeholder="Email o nome utente" value={dati.identificativo} onChange={cambia("identificativo")} autoComplete="username" required />
             <input

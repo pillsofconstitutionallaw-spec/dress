@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAnon, getSupabaseService } from "@/lib/supabaseClient";
 import { conQuote } from "@/lib/tendenze";
+import { guastoDiRete } from "@/lib/authMessages";
 
 export const runtime = "nodejs";
 
@@ -60,7 +61,13 @@ export async function GET() {
   const { data, error } = await lento.rpc("tendenze_tagli");
   if (error) {
     // Un errore non va in cache: la prossima richiesta deve poter riprovare.
-    return NextResponse.json({ error: error.message }, { status: 500, headers: { "Cache-Control": "no-store" } });
+    // E un archivio che non si raggiunge non è un nostro errore di calcolo:
+    // 503 dice "riprova", e il messaggio non porta in giro sigle inglesi.
+    const rete = guastoDiRete(error.message);
+    return NextResponse.json(
+      { error: rete ? "Archivio non raggiungibile" : "Conteggio non riuscito" },
+      { status: rete ? 503 : 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   return NextResponse.json(
