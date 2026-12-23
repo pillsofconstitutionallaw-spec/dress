@@ -75,7 +75,7 @@ export default function Scopri() {
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <BrandMark />
             <div>
-              <div style={{ fontSize: 13, color: "var(--greige)", letterSpacing: "0.12em" }}>PERSONAL STYLING</div>
+              <div className="eyebrow">Personal styling</div>
               <div style={{ fontSize: 20, fontWeight: 700 }}>{BRAND}</div>
             </div>
           </div>
