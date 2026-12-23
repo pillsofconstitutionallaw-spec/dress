@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import MappaNegozi from "@/components/MappaNegozi";
 import Perche from "@/components/Perche";
+import { FASCE } from "@/lib/ricerca";
 
 // I negozi di vestiti qui intorno.
 //
@@ -24,6 +25,10 @@ function quantoDista(metri) {
 }
 
 // Come si chiamano in italiano i raggruppamenti di OpenStreetMap.
+// «Lusso», «Premium», «Usato»: la fascia dei marchi che conosciamo, scritta
+// accanto al nome, che in una via piena di vetrine è la prima cosa che serve.
+const NOME_FASCIA = Object.fromEntries(FASCE.map((f) => [f.id, f.etichetta.toLowerCase()]));
+
 const GENERI = {
   clothes: "abbigliamento",
   boutique: "boutique",
@@ -185,6 +190,7 @@ export default function Vicini() {
                       <span className="muted" style={{ fontSize: 13, display: "block", marginTop: 2 }}>
                         {quantoDista(n.metri)}
                         {n.genere && GENERI[n.genere] ? ` · ${GENERI[n.genere]}` : ""}
+                        {n.fascia && NOME_FASCIA[n.fascia] ? ` · ${NOME_FASCIA[n.fascia]}` : ""}
                         {n.inCatalogo ? " · in catalogo" : ""}
                       </span>
                     </span>
@@ -244,6 +250,10 @@ function DettagliNegozio({ negozio: n }) {
           {n.quantiInCatalogo
             ? `Di questo negozio abbiamo ${n.quantiInCatalogo.toLocaleString("it-IT")} capi, con prezzi e colori.`
             : "Questo negozio è fra quelli che seguiamo."}
+        </p>
+      ) : n.seguito ? (
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+          È un marchio che conosciamo, ma i suoi capi non li abbiamo in catalogo: li trovi sul suo sito.
         </p>
       ) : null}
 

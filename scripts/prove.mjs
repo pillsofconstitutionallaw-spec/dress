@@ -15,7 +15,7 @@ import { controllaDataNascita, controllaPassword, controllaUsername } from "@/li
 import { sembraEmail } from "@/lib/identificativo";
 import { NOMI_COLORE, coloreDaNome, coloreNelTitolo, hexALab, sembraIlFondale } from "@/lib/colore";
 import { comeLoHaiChiamato, perChiCerca, perChiE, pertinenza } from "@/lib/capiPalette";
-import { NEGOZI, descriviCapo, negoziPerGenere, urlNeiNegozi } from "@/lib/ricerca";
+import { FASCE, NEGOZI, descriviCapo, negoziPerGenere, ricerchePerFascia, urlNeiNegozi } from "@/lib/ricerca";
 import { guastoDiRete, translateAuthError } from "@/lib/authMessages";
 import { consigliaStili } from "@/lib/consigliaStili";
 import { normalizzaRichiesta } from "@/lib/richiesta";
@@ -2989,4 +2989,65 @@ test("d'inverno niente bermuda, sandali o costumi fra i capi proposti", () => {
   }
   const autunno = PERIODI.find((p) => p.id === "autunno");
   assert.equal(adattoAlPeriodo("Sandali flat", autunno), false);
+});
+
+test("un negozio si riconosce anche se il nome porta la città o «store»", () => {
+  const qui = { lat: 40.8359, lon: 14.2488 };
+  const punto = (tags, id = 1) => ({ id, lat: 40.836, lon: 14.249, tags: { shop: "clothes", ...tags } });
+  const nomi = negoziDaOsm([
+    punto({ name: "Pinko Store" }, 1),
+    punto({ name: "Yamamay Napoli", "addr:city": "Napoli" }, 2),
+    punto({ name: "Boutique Kocca", "addr:city": "Napoli" }, 3),
+    // Il marchio scritto a parte vale come il nome.
+    punto({ name: "Negozio di via Toledo", brand: "Fracomina" }, 4),
+  ], qui).map((n) => n.inCatalogo);
+  assert.deepEqual(nomi.sort(), ["Fracomina", "Kocca", "Pinko", "Yamamay"]);
+});
+
+test("una parola in comune non basta per dire che è lo stesso negozio", () => {
+  const [n] = negoziDaOsm([{ id: 1, lat: 40.836, lon: 14.249, tags: { name: "Original Marines", shop: "clothes" } }],
+    { lat: 40.8359, lon: 14.2488 });
+  assert.equal(n.inCatalogo, null);
+  assert.equal(n.seguito, null);
+  const [m] = negoziDaOsm([{ id: 1, lat: 40.836, lon: 14.249, tags: { name: "Kocca Sposa Atelier", shop: "clothes" } }],
+    { lat: 40.8359, lon: 14.2488 });
+  assert.equal(m.inCatalogo, null);
+});
+
+test("Gutteridge lo seguiamo, ma non è in catalogo: e il sito lo diamo noi", () => {
+  const [n] = negoziDaOsm([{ id: 1, lat: 40.836, lon: 14.249, tags: { name: "Gutteridge", brand: "Gutteridge", shop: "clothes" } }],
+    { lat: 40.8359, lon: 14.2488 });
+  assert.equal(n.inCatalogo, null, "diceva «in catalogo» di un negozio di cui non abbiamo un capo");
+  assert.equal(n.seguito, "Gutteridge");
+  assert.equal(n.fascia, "medio");
+  assert.equal(n.sito, "https://www.gutteridge.com/");
+  // Se il sito ce l'ha già, resta il suo.
+  const [m] = negoziDaOsm([{ id: 1, lat: 40.836, lon: 14.249, tags: { name: "Gutteridge", shop: "clothes", website: "https://www.gutteridge.com/it_IT/" } }],
+    { lat: 40.8359, lon: 14.2488 });
+  assert.equal(m.sito, "https://www.gutteridge.com/it_IT/");
+});
+
+test("ogni negozio ha una fascia che si sa dire", () => {
+  const fasce = new Set(FASCE.map((f) => f.id));
+  for (const n of NEGOZI) assert.ok(fasce.has(n.fascia), `${n.nome}: fascia «${n.fascia}»`);
+  for (const nome of ["Zara", "H&M", "Mango", "Gucci", "Prada", "Benetton", "OVS"]) {
+    assert.ok(NEGOZI.some((n) => n.nome === nome), `manca ${nome}`);
+  }
+});
+
+test("la ricerca fuori non chiede a Google più negozi di quanti ne legga", () => {
+  const fasce = ricerchePerFascia({ capo: "cappotto nero", genere: "donna" });
+  assert.deepEqual(fasce.map((f) => f.id), ["lusso", "alto", "medio", "accessibile", "second-hand"]);
+  let contati = 0;
+  for (const f of fasce) {
+    for (const { url: u } of f.gruppi) {
+      const siti = (new URL(u).searchParams.get("q").match(/site:/g) || []).length;
+      assert.ok(siti >= 1 && siti <= 10, `${f.etichetta}: ${siti} negozi in una ricerca`);
+      contati += siti;
+    }
+  }
+  // Tutti i negozi della lista finiscono in qualche ricerca, nessuno perso.
+  assert.equal(contati, NEGOZI.length);
+  // Senza niente da cercare non c'è niente da linkare.
+  assert.deepEqual(ricerchePerFascia({}), []);
 });

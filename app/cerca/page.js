@@ -5,7 +5,7 @@ import { paletteAggiornata } from "@/lib/stagioni";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { taglieDa } from "@/lib/taglie";
-import { NEGOZI, fasciaDaBudget, negoziPerGenere, urlNeiNegozi, urlShopping } from "@/lib/ricerca";
+import { NEGOZI, fasciaDaBudget, negoziPerGenere, ricerchePerFascia, urlShopping } from "@/lib/ricerca";
 import CapiTrovati from "@/components/CapiTrovati";
 import { soloCifre } from "@/lib/numeri";
 import { riassuntoFiltri } from "@/lib/filtri";
@@ -132,13 +132,9 @@ export default function Cerca() {
   const attivi = riassuntoFiltri({ colore, taglia, min, max, genere, stile, escludiFast });
 
   const linkShopping = urlShopping({ capo, colore, taglia, genere, min, max });
-  const linkNegozi = urlNeiNegozi({
-    capo,
-    colore,
-    taglia,
-    genere,
-    negozi: negoziAmmessi.map((n) => n.dominio),
-  });
+  // Un link per fascia, e dentro ogni fascia a gruppi di dieci: Google non
+  // legge oltre, e un solo link con cinquanta negozi ne cercava davvero dieci.
+  const perFascia = ricerchePerFascia({ capo, colore, taglia, genere, negozi: negoziAmmessi });
 
   return (
     <div className="wrap" style={{ paddingTop: 48, paddingBottom: 48, maxWidth: 760 }}>
@@ -345,17 +341,26 @@ export default function Cerca() {
         {capo.trim() || colore ? (
           <>
             Non l&apos;hai trovato qui?{" "}
-            {linkNegozi ? (
-              <a href={linkNegozi} target="_blank" rel="noopener noreferrer">
-                Cercalo nei {negoziAmmessi.length} negozi scelti
-              </a>
-            ) : null}
-            {linkNegozi && linkShopping ? ", oppure " : null}
             {linkShopping ? (
-              <a href={linkShopping} target="_blank" rel="noopener noreferrer">confronta i prezzi su Google</a>
+              <a href={linkShopping} target="_blank" rel="noopener noreferrer">Confronta i prezzi su Google</a>
             ) : null}
-            .
+            {perFascia.length ? ", oppure cercalo nei negozi che conosciamo, per fascia" : null}.
             {genere ? ` La ricerca fuori parte già “da ${genere}”, e i negozi che vendono solo all’altro sesso restano fuori.` : ""}
+            {perFascia.map((f) => (
+              <span key={f.id} style={{ display: "block", marginTop: 6 }}>
+                <strong style={{ fontWeight: 500, color: "var(--ink)" }}>{f.etichetta}</strong>
+                {" — "}
+                {f.gruppi.map((g, i) => (
+                  <span key={g.url}>
+                    {i ? " · " : ""}
+                    <a href={g.url} target="_blank" rel="noopener noreferrer">
+                      {g.negozi.slice(0, 3).map((n) => n.nome).join(", ")}
+                      {g.negozi.length > 3 ? ` e altri ${g.negozi.length - 3}` : ""}
+                    </a>
+                  </span>
+                ))}
+              </span>
+            ))}
           </>
         ) : (
           "Scrivi che capo cerchi: qui sopra trovi quello che c’è in catalogo, e in fondo il link per cercarlo fuori."
