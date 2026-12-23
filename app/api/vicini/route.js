@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { GENERI_OSM, arrotondaPosizione, negoziDaOsm } from "@/lib/vicini";
 import { soloCifre } from "@/lib/numeri";
 import { getSupabaseAnon } from "@/lib/supabaseClient";
+import { chiediAOverpass } from "@/lib/overpass";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,12 +11,8 @@ export const maxDuration = 30;
 // Overpass è il motore di ricerca di OpenStreetMap. È un servizio pubblico
 // mantenuto da volontari: chi lo usa si presenta con un nome, non lo martella,
 // e accetta che ogni tanto sia lento. Le misure del 22 settembre 2026: due
-// secondi e mezzo per sessanta negozi intorno a Napoli.
-const OVERPASS = "https://overpass-api.de/api/interpreter";
-
-// Senza un User-Agent riconoscibile Overpass risponde 406 e non spiega
-// perché. Ci è costato il primo tentativo.
-const CHI_SIAMO = "DressApp/1.0 (https://www.dressapp.it)";
+// secondi e mezzo per sessanta negozi intorno a Napoli. Come chiedergli le
+// cose, e a quale server, sta in lib/overpass.js.
 
 // Mezz'ora di cache. I negozi non aprono e chiudono a ritmo di minuti, e la
 // posizione arriva arrotondata a cento metri: chi cammina per la stessa via
@@ -80,16 +77,8 @@ export async function GET(req) {
 out center 120;`;
 
   try {
-    const res = await fetch(OVERPASS, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": CHI_SIAMO },
-      body: new URLSearchParams({ data: domanda }),
-      signal: AbortSignal.timeout(25000),
-    });
-    if (!res.ok) throw new Error(`overpass_${res.status}`);
-
-    const dati = await res.json();
-    const negozi = negoziDaOsm(dati.elements, dove);
+    const elementi = await chiediAOverpass(domanda);
+    const negozi = negoziDaOsm(elementi, dove);
     await aggiungiQuantiNeAbbiamo(negozi);
 
     return NextResponse.json(

@@ -33,6 +33,7 @@ import { nomeDelFile } from "@/scripts/salva-profili.mjs";
 import { conScadenza, ordinaPerRiposo } from "@/lib/ai/index";
 import { esisteNellaTuaTaglia, senzaDatiInutili, taglieDa, taglieInBreve } from "@/lib/taglie";
 import { arrotondaPosizione, distanzaMetri, negoziDaOsm } from "@/lib/vicini";
+import { chiediAOverpass } from "@/lib/overpass";
 import { consiglioMeteo, periodoDaGradi } from "@/lib/meteo";
 import { coloreDominante, completoDallArmadio, daQuantoNonLoMetti, dimenticatiPrima, normalizzaCapo } from "@/lib/armadio";
 import { catena } from "@/lib/ai/index";
@@ -3050,4 +3051,28 @@ test("la ricerca fuori non chiede a Google più negozi di quanti ne legga", () =
   assert.equal(contati, NEGOZI.length);
   // Senza niente da cercare non c'è niente da linkare.
   assert.deepEqual(ricerchePerFascia({}), []);
+});
+
+test("se un server della mappa è giù, si chiede al successivo", async () => {
+  const chiesti = [];
+  const finto = async (url) => {
+    chiesti.push(new URL(url).hostname);
+    if (url.includes("uno")) return { ok: false, status: 502 };
+    // Sovraccarico: risponde 200, ma con una pagina di testo.
+    if (url.includes("due")) return { ok: true, json: async () => { throw new SyntaxError("Unexpected token <"); } };
+    return { ok: true, json: async () => ({ elements: [{ id: 7 }] }) };
+  };
+  const elementi = await chiediAOverpass("domanda", {
+    server: ["https://uno.test/api", "https://due.test/api", "https://tre.test/api"], fetch: finto,
+  });
+  assert.deepEqual(elementi, [{ id: 7 }]);
+  assert.deepEqual(chiesti, ["uno.test", "due.test", "tre.test"]);
+});
+
+test("se nessun server della mappa risponde, si dice", async () => {
+  const finto = async () => ({ ok: false, status: 504 });
+  await assert.rejects(
+    chiediAOverpass("domanda", { server: ["https://uno.test/api", "https://due.test/api"], fetch: finto }),
+    /uno\.test: 504; due\.test: 504/,
+  );
 });
