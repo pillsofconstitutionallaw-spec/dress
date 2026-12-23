@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import MappaNegozi from "@/components/MappaNegozi";
 import Perche from "@/components/Perche";
+import RecensioniNegozio from "@/components/RecensioniNegozio";
 import { FASCE } from "@/lib/ricerca";
+import { scriviMedia } from "@/lib/recensioni";
 
 // I negozi di vestiti qui intorno.
 //
@@ -192,6 +194,7 @@ export default function Vicini() {
                         {n.genere && GENERI[n.genere] ? ` · ${GENERI[n.genere]}` : ""}
                         {n.fascia && NOME_FASCIA[n.fascia] ? ` · ${NOME_FASCIA[n.fascia]}` : ""}
                         {n.inCatalogo ? " · in catalogo" : ""}
+                        {n.recensioni ? ` · ${scriviMedia(n.recensioni.media)} ★ (${n.recensioni.quante})` : ""}
                       </span>
                     </span>
                     <span aria-hidden="true" className="muted" style={{ fontSize: 18, lineHeight: 1 }}>
@@ -272,6 +275,8 @@ function DettagliNegozio({ negozio: n }) {
           <a href={`tel:${n.telefono.replace(/[^\d+]/g, "")}`} style={link}>{n.telefono}</a>
         ) : null}
       </div>
+
+      <RecensioniNegozio negozio={n.id} />
     </div>
   );
 }

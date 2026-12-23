@@ -3087,3 +3087,24 @@ test("la soglia dei colori per i capi di un negozio è quella del database", asy
   assert.equal(distanzaDallaPalette({ colore_l: 88, colore_a: 0, colore_b: 0 }, voluti), 2);
   assert.equal(distanzaDallaPalette({ colore_l: null, colore_a: 0, colore_b: 0 }, voluti), null);
 });
+
+test("una recensione si accetta solo se ha senso", async () => {
+  const { normalizzaRecensione } = await import("@/lib/recensioni");
+  assert.deepEqual(normalizzaRecensione({ negozio: "node123", stelle: 4, testo: "  Gentili.  \n\n\n\nBei capi " }),
+    { recensione: { negozio: "node123", stelle: 4, testo: "Gentili.\n\nBei capi" } });
+  assert.equal(normalizzaRecensione({ negozio: "node123", stelle: 5 }).recensione.testo, null);
+  assert.ok(normalizzaRecensione({ negozio: "node123", stelle: 0 }).errore);
+  assert.ok(normalizzaRecensione({ negozio: "node123", stelle: 4.5 }).errore);
+  assert.ok(normalizzaRecensione({ negozio: "node123", stelle: "6" }).errore);
+  assert.ok(normalizzaRecensione({ negozio: "123; drop table", stelle: 3 }).errore);
+  assert.ok(normalizzaRecensione({ negozio: "way9", stelle: 3, testo: "x".repeat(601) }).errore);
+});
+
+test("una media si mostra solo da tre recensioni in su", async () => {
+  const { mediaDaMostrare, scriviMedia } = await import("@/lib/recensioni");
+  assert.equal(mediaDaMostrare({ media: 5, quante: 2 }), null);
+  assert.deepEqual(mediaDaMostrare({ media: "4.33", quante: 3 }), { media: 4.3, quante: 3 });
+  assert.equal(mediaDaMostrare(null), null);
+  assert.equal(scriviMedia(4.3), "4,3");
+  assert.equal(scriviMedia(5), "5,0");
+});

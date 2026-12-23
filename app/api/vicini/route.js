@@ -3,6 +3,7 @@ import { GENERI_OSM, arrotondaPosizione, negoziDaOsm } from "@/lib/vicini";
 import { soloCifre } from "@/lib/numeri";
 import { getSupabaseAnon } from "@/lib/supabaseClient";
 import { chiediAOverpass } from "@/lib/overpass";
+import { mediaDaMostrare } from "@/lib/recensioni";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,6 +57,31 @@ async function aggiungiQuantiNeAbbiamo(negozi) {
   );
 }
 
+/**
+ * Per ogni negozio, la media delle recensioni di chi usa Dress — se ce ne
+ * sono abbastanza da voler dire qualcosa (vedi lib/recensioni.js).
+ *
+ * Come il conto dei capi, è un di più: se la tabella non c'è ancora o non
+ * risponde, l'elenco si mostra lo stesso.
+ */
+async function aggiungiMedie(negozi) {
+  if (!negozi.length) return;
+  const sb = getSupabaseAnon();
+  if (!sb) return;
+  try {
+    const { data, error } = await sb.from("medie_negozi").select("negozio, media, quante")
+      .in("negozio", negozi.map((n) => n.id));
+    if (error || !data) return;
+    const per = new Map(data.map((r) => [r.negozio, r]));
+    for (const n of negozi) {
+      const m = mediaDaMostrare(per.get(n.id));
+      if (m) n.recensioni = m;
+    }
+  } catch {
+    /* le medie sono un di più */
+  }
+}
+
 export async function GET(req) {
   const p = new URL(req.url).searchParams;
 
@@ -79,7 +105,7 @@ out center 120;`;
   try {
     const elementi = await chiediAOverpass(domanda);
     const negozi = negoziDaOsm(elementi, dove);
-    await aggiungiQuantiNeAbbiamo(negozi);
+    await Promise.all([aggiungiQuantiNeAbbiamo(negozi), aggiungiMedie(negozi)]);
 
     return NextResponse.json(
       {
