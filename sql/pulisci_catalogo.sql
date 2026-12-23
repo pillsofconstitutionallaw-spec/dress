@@ -40,12 +40,18 @@ begin
 
   -- Se l'importazione non gira da una settimana, «non visto da una
   -- settimana» è tutto il catalogo, e la pulizia lo svuoterebbe. Quindi i
-  -- capi vecchi si tolgono solo se nell'ultimo giorno l'importazione ha
+  -- capi vecchi si tolgono solo se negli ultimi tre giorni l'importazione ha
   -- lavorato davvero: con meno di ventimila capi freschi c'è qualcosa di
   -- rotto, e buttare via il resto non aiuta a ripararlo.
+  --
+  -- Tre giorni e non uno, da quando un capo uguale non si riscrive tutte le
+  -- notti ma ogni due giorni (sql/importa_senza_riscrivere.sql): in un
+  -- giorno solo se ne rinfresca la metà, e la soglia sarebbe stata al
+  -- limite. Ed è ancora sicuro: se l'importazione si ferma, nessun capo
+  -- arriva a sette giorni prima che i tre senza capi freschi blocchino tutto.
   select count(*) into freschi
   from public.prodotti
-  where aggiornato > now() - interval '1 day';
+  where aggiornato > now() - interval '3 days';
 
   if freschi >= 20000 then
     delete from public.prodotti where aggiornato < now() - interval '7 days';

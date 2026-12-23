@@ -586,20 +586,31 @@ async function salva(righe) {
  * «disponibile» per sempre — nessuno torna a dirci il contrario. A ottobre
  * erano sedicimila così.
  *
- * Funziona per differenza: l'importazione di stanotte ha toccato tutti i capi
- * che il negozio vende adesso, quindi quelli rimasti più vecchi di
- * «inizio» sono quelli che non vende più. Ma vale solo se il negozio è stato
- * letto tutto: con una pagina andata storta, o un blocco rifiutato, i capi
- * non toccati non sono spariti, sono solo rimasti indietro.
+ * Funziona per differenza: i capi che il negozio vende adesso sono quelli
+ * visti stanotte, e chi in catalogo non è fra loro non lo vende più. Ma vale
+ * solo se il negozio è stato letto tutto: con una pagina andata storta, o un
+ * blocco rifiutato, i capi non visti non sono spariti, sono solo rimasti
+ * indietro.
+ *
+ * Prima la differenza la faceva la data: tutti i capi visti venivano
+ * riscritti, e chi restava più vecchio dell'inizio era sparito. Adesso un
+ * capo uguale non si riscrive (sql/importa_senza_riscrivere.sql), quindi la
+ * data non lo dice più: lo dice l'elenco.
  */
-async function togliSpariti(negozio, inizio, rimasti) {
-  const filtro = `negozio=eq.${encodeURIComponent(negozio.nome)}&aggiornato=lt.${inizio}`;
-  const intestazioni = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` };
+async function togliSpariti(negozio, visti, rimasti) {
+  const chiedi = (prova) =>
+    fetch(`${SUPABASE}/rest/v1/rpc/togli_spariti`, {
+      method: "POST",
+      headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ negozio_nome: negozio.nome, visti: [...visti], prova }),
+    });
 
-  const conta = await fetch(`${SUPABASE}/rest/v1/prodotti?select=id&${filtro}`, {
-    headers: { ...intestazioni, Prefer: "count=exact", Range: "0-0" },
-  });
-  const daTogliere = Number((conta.headers.get("content-range") || "").split("/")[1] || 0);
+  const conta = await chiedi(true);
+  if (!conta.ok) {
+    console.log(`    non sono riuscito a contare gli spariti (${conta.status}): ${(await conta.text()).slice(0, 120)}`);
+    return 0;
+  }
+  const daTogliere = Number(await conta.json()) || 0;
   if (!daTogliere) return 0;
 
   // Un negozio non perde metà del catalogo in una notte. Se sembra di sì, è
@@ -612,15 +623,12 @@ async function togliSpariti(negozio, inizio, rimasti) {
     return 0;
   }
 
-  const res = await fetch(`${SUPABASE}/rest/v1/prodotti?${filtro}`, {
-    method: "DELETE",
-    headers: { ...intestazioni, Prefer: "return=minimal" },
-  });
+  const res = await chiedi(false);
   if (!res.ok) {
     console.log(`    non sono riuscito a togliere gli spariti (${res.status}): ${(await res.text()).slice(0, 120)}`);
     return 0;
   }
-  return daTogliere;
+  return Number(await res.json()) || 0;
 }
 
 // ── esecuzione ───────────────────────────────────────────────────────
@@ -631,12 +639,8 @@ async function importa(negozio) {
   let conColore = 0;
   let conTessuto = 0;
 
-  // Il momento da cui un capo conta come «visto stanotte». Cinque minuti
-  // prima di cominciare, perché «aggiornato» lo scrive l'orologio del
-  // database e questo è l'orologio della macchina che importa: se il
-  // database fosse un attimo indietro, i primi capi salvati risulterebbero
-  // più vecchi dell'inizio, e verrebbero tolti appena scritti.
-  const inizio = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  // I capi visti stanotte, per sapere alla fine quali non ci sono più.
+  const visti = new Set();
   // Letto tutto? Diventa vero solo quando il negozio dice di aver finito —
   // una pagina corta, o vuota — e non c'è stato niente di storto prima.
   let completo = false;
@@ -666,6 +670,7 @@ async function importa(negozio) {
     conColore += righe.filter((r) => r.colore_hex).length;
     conTessuto += righe.filter((r) => r.tessuto).length;
 
+    for (const r of righe) visti.add(r.id_esterno);
     if (await salva(righe)) storto = true;
     salvati += righe.length;
 
@@ -679,7 +684,7 @@ async function importa(negozio) {
     await new Promise((r) => setTimeout(r, 800)); // ospiti corretti
   }
 
-  const tolti = completo && !storto && letti > 0 ? await togliSpariti(negozio, inizio, salvati) : 0;
+  const tolti = completo && !storto && letti > 0 ? await togliSpariti(negozio, visti, salvati) : 0;
 
   const pct = (n) => (salvati ? Math.round((n / salvati) * 100) : 0);
   console.log(
