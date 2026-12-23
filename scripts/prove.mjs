@@ -23,6 +23,7 @@ import { gruppiPerRicerca, paroleEspanse, regoleDa } from "@/lib/sinonimi";
 import { capiDelloStile, paroleDelloStile } from "@/lib/stiliCapi";
 import { soloCifre } from "@/lib/numeri";
 import { riassuntoFiltri } from "@/lib/filtri";
+import { SEZIONI, sezioneDi } from "@/lib/sezioni";
 import { conQuote } from "@/lib/tendenze";
 import { mostraIlCampo, spegniFinoA } from "@/lib/chiediAParole";
 import { doveMandare, identificativoDa } from "@/lib/session";
@@ -2957,4 +2958,23 @@ test("i filtri attivi si leggono in una riga", () => {
     riassuntoFiltri({ colore: "Blu notte", taglia: " 44 ", stile: "Minimal", escludiFast: false }),
     ["blu notte", "taglia 44", "Minimal", "anche fast fashion"],
   );
+});
+
+// --------------------------------------------------------------------------
+// Le voci della barra in basso. Abbina e Vendi non sono più schede
+// dell'Armadio, ma devono continuare ad accendere la voce Armadio.
+// --------------------------------------------------------------------------
+test("ogni pagina sa in che voce sta", () => {
+  assert.equal(sezioneDi("/armadio")?.href, "/armadio");
+  assert.equal(sezioneDi("/wardrobe")?.href, "/armadio");
+  assert.equal(sezioneDi("/vendi")?.href, "/armadio");
+  assert.equal(sezioneDi("/unghie")?.href, "/tuo-stile");
+  assert.equal(sezioneDi("/offers")?.href, "/cerca");
+  assert.equal(sezioneDi("/impostazioni")?.href, "/profilo");
+  assert.equal(sezioneDi("/privacy"), undefined);
+});
+
+test("l'armadio ha tre schede", () => {
+  const armadio = SEZIONI.find((s) => s.href === "/armadio");
+  assert.deepEqual(armadio.schede.map((s) => s.label), ["I miei capi", "Preferiti", "Completi"]);
 });

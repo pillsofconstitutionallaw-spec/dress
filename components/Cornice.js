@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
+import { SEZIONI, dentro, sezioneDi } from "@/lib/sezioni";
 
 // Decide che aspetto ha lo schermo intorno al contenuto.
 //
@@ -14,91 +15,43 @@ import BrandMark from "@/components/BrandMark";
 const PAGINE_SITO = ["/scopri", "/privacy"];
 const SENZA_CORNICE = ["/", "/auth/confirmed"];
 
-// Quattro posti, non dodici.
-//
-// La barra in basso aveva sei voci, più una rotella in alto, più otto schede
-// nel Guardaroba che portavano alle stesse pagine e ad altre che dalla barra
-// non si raggiungevano: i saldi, gli smalti, i negozi vicini. Chi apriva
-// l'app non sapeva da dove cominciare, e chi cercava una cosa doveva
-// ricordarsi da quale porta si entrava.
-//
-// Adesso ogni pagina sta dentro uno di quattro posti, e ogni posto ha in
-// alto le sue schede. Una pagina che non è nella barra si trova lo stesso,
-// perché sta sotto la voce di cui fa parte.
-const VOCI = [
-  {
-    href: "/tuo-stile",
-    label: "I miei colori",
-    schede: [
-      { href: "/tuo-stile", label: "Colori e stili" },
-      { href: "/unghie", label: "Smalti" },
-      { href: "/colors", label: "Colori dell'anno" },
-    ],
-    icona: (
-      <>
-        <path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6 0 2.6-2.1 4.2-4.6 4.2h-1.6a1.6 1.6 0 0 0-1.1 2.7 1.6 1.6 0 0 1-1.2 2.5C7.3 20.5 3.5 16.7 3.5 12S7.3 3.5 12 3.5z" />
-        <circle cx="8" cy="11" r="1.1" />
-        <circle cx="11.5" cy="7.6" r="1.1" />
-        <circle cx="15.8" cy="9.2" r="1.1" />
-      </>
-    ),
-  },
-  {
-    href: "/cerca",
-    label: "Cerca",
-    schede: [
-      { href: "/cerca", label: "Catalogo" },
-      { href: "/offers", label: "In sconto" },
-      { href: "/vicini", label: "Vicino a te" },
-    ],
-    icona: (
-      <>
-        <circle cx="11" cy="11" r="6.5" />
-        <path d="M16 16l4.5 4.5" />
-      </>
-    ),
-  },
-  {
-    href: "/armadio",
-    label: "Armadio",
-    schede: [
-      { href: "/armadio", label: "I miei capi" },
-      { href: "/dashboard", label: "Preferiti" },
-      { href: "/outfit", label: "Completi" },
-      { href: "/wardrobe", label: "Abbina" },
-      { href: "/vendi", label: "Vendi" },
-    ],
-    icona: (
-      <>
-        <path d="M12 7.2a1.9 1.9 0 1 1 1.9-1.9c0 1-.6 1.4-1.3 1.9-.5.3-.6.6-.6 1.2" />
-        <path d="M12 8.4 3.6 14.6c-.8.6-.4 1.9.6 1.9h15.6c1 0 1.4-1.3.6-1.9z" />
-      </>
-    ),
-  },
-  {
-    // Le impostazioni stavano sotto una rotella fissa in alto a destra, che
-    // copriva i titoli delle pagine. Sono cose del proprio account: stanno
-    // col profilo.
-    href: "/profilo",
-    label: "Profilo",
-    schede: [
-      { href: "/profilo", label: "Profilo" },
-      { href: "/impostazioni", label: "Impostazioni" },
-    ],
-    icona: (
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
-      </>
-    ),
-  },
-];
+// Le icone delle quattro voci. I dati — etichette, schede, pagine che
+// appartengono a ogni voce — stanno in lib/sezioni.js.
+const ICONE = {
+  "/tuo-stile": (
+    <>
+      <path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6 0 2.6-2.1 4.2-4.6 4.2h-1.6a1.6 1.6 0 0 0-1.1 2.7 1.6 1.6 0 0 1-1.2 2.5C7.3 20.5 3.5 16.7 3.5 12S7.3 3.5 12 3.5z" />
+      <circle cx="8" cy="11" r="1.1" />
+      <circle cx="11.5" cy="7.6" r="1.1" />
+      <circle cx="15.8" cy="9.2" r="1.1" />
+    </>
+  ),
+  "/cerca": (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  "/armadio": (
+    <>
+      <path d="M12 7.2a1.9 1.9 0 1 1 1.9-1.9c0 1-.6 1.4-1.3 1.9-.5.3-.6.6-.6 1.2" />
+      <path d="M12 8.4 3.6 14.6c-.8.6-.4 1.9.6 1.9h15.6c1 0 1.4-1.3.6-1.9z" />
+    </>
+  ),
+  "/profilo": (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+    </>
+  ),
+};
 
-const dentro = (percorso, href) => percorso === href || percorso.startsWith(href + "/");
+const VOCI = SEZIONI.map((s) => ({ ...s, icona: ICONE[s.href] }));
+
 
 export default function Cornice({ children }) {
   const percorso = usePathname() || "/";
-  const sezione = VOCI.find((v) => v.schede.some((sc) => dentro(percorso, sc.href)));
+  const sezione = VOCI.find((v) => v.href === sezioneDi(percorso)?.href);
 
   if (SENZA_CORNICE.includes(percorso)) {
     return <main style={{ minHeight: "100dvh" }}>{children}</main>;

@@ -284,6 +284,13 @@ export default function Armadio() {
         Quello che hai già. Fotografa un capo: capiamo cos'è e di che colore, tu correggi se sbagliamo.
       </p>
 
+      {/* Abbina e Vendi erano due schede in cima, e su un telefono finivano
+          fuori dallo schermo. Si fanno sui propri capi: stanno qui. */}
+      <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
+        <Link className="btn ghost" href="/wardrobe">Abbina un capo</Link>
+        <Link className="btn ghost" href="/vendi">Vendi un capo</Link>
+      </div>
+
       {!bozza ? (
         <>
           <form onSubmit={cercaInCatalogo} style={{ marginTop: 22 }}>
