@@ -79,12 +79,17 @@ Ordine nuovo, dall'alto:
 2. il campo di ricerca;
 3. «Di moda adesso»: i tagli, come oggi;
 4. **«Filtri»**: un pannello chiuso che, aperto, contiene colore, taglia,
-   prezzo minimo e massimo, per chi, escludi il fast fashion. Chiuso mostra
-   quanti filtri sono attivi: «Filtri · 2 attivi». Si apre da solo se un
-   filtro arriva già impostato dall'indirizzo o dal profilo, perché un filtro
-   attivo che non si vede è un risultato che non si capisce;
-5. il tasto **Cerca**, fisso in basso sopra la barra di navigazione mentre si
-   scorre la pagina.
+   prezzo minimo e massimo, per chi, stile, escludi il fast fashion. Chiuso
+   mostra quanti filtri sono attivi e, sotto, quali, in una riga:
+   «Filtri · 2 attivi» / «Donna · 20–80 €». Un filtro attivo che non si vede
+   è un risultato che non si capisce: il riassunto c'è sempre, e il genere e
+   il prezzo che arrivano dal profilo ci compaiono come gli altri;
+5. i risultati, subito sotto.
+
+Niente tasto Cerca: verificato nel codice, la ricerca parte da sola mentre
+si scrive (con una pausa di 400 ms), quindi un tasto non farebbe niente.
+L'avviso sui colori di Google, che oggi sta fra i filtri e i risultati, va
+dentro un «Perché?».
 
 Non cambia niente nella logica della ricerca: stessi campi, stessi nomi,
 stessa chiamata. Si spostano e si raccolgono.
