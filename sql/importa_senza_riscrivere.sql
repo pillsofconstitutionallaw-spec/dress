@@ -67,8 +67,7 @@ begin
     select count(*) into n from public.prodotti
     where negozio = negozio_nome and not (id_esterno = any(visti));
   else
-    delete from public.prodotti
-    where negozio = negozio_nome and not (id_esterno = any(visti));
+    delete from public.prodotti where negozio = negozio_nome and not (id_esterno = any(visti));
     get diagnostics n = row_count;
   end if;
   return n;
