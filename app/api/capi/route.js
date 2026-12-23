@@ -7,6 +7,10 @@ import { paroleDelloStile } from "@/lib/stiliCapi";
 import { paroleEspanse } from "@/lib/sinonimi";
 
 export const runtime = "nodejs";
+// Il database concede otto secondi a domanda (sql/pulizia_automatica.sql), e
+// se la prima non ci sta se ne fa una seconda più stretta: ci vuole posto per
+// tutte e due.
+export const maxDuration = 30;
 
 // Le colonne che restituisce capi_per_palette_v2, lette direttamente dalla
 // tabella. La descrizione è la più pesante e serve solo a pesare le parole

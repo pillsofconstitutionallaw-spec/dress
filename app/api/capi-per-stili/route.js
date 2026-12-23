@@ -7,6 +7,9 @@ import { esisteNellaTuaTaglia, taglieDa } from "@/lib/taglie";
 import { PERIODI, adattoAlPeriodo, periodoCorrente, ruoloDelCapo } from "@/lib/periodiAnno";
 
 export const runtime = "nodejs";
+// Il database concede otto secondi a domanda (sql/pulizia_automatica.sql):
+// la funzione deve poterli aspettare tutti.
+export const maxDuration = 30;
 
 // Qualche capo per ognuno degli stili consigliati, in UNA interrogazione.
 //

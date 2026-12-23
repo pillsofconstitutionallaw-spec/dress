@@ -49,6 +49,7 @@ const ORDINE = [
   "pulisci_catalogo.sql",   // via gli esauriti e i capi spariti, ogni notte
   "armadio.sql",            // i capi che uno ha già, e le foto in un secchio non pubblico
   "recensioni_negozi.sql",  // le recensioni dei negozi della mappa, e le medie
+  "pulizia_automatica.sql", // il catalogo che si pulisce da solo, e otto secondi agli anonimi
 ];
 
 function leggiAmbiente() {
