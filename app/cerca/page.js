@@ -8,6 +8,8 @@ import { taglieDa } from "@/lib/taglie";
 import { NEGOZI, fasciaDaBudget, negoziPerGenere, urlNeiNegozi, urlShopping } from "@/lib/ricerca";
 import CapiTrovati from "@/components/CapiTrovati";
 import { soloCifre } from "@/lib/numeri";
+import { riassuntoFiltri } from "@/lib/filtri";
+import Perche from "@/components/Perche";
 
 export default function Cerca() {
   const [capo, setCapo] = useState("");
@@ -127,6 +129,8 @@ export default function Cerca() {
     [escludiFast, genere],
   );
 
+  const attivi = riassuntoFiltri({ colore, taglia, min, max, genere, stile, escludiFast });
+
   const linkShopping = urlShopping({ capo, colore, taglia, genere, min, max });
   const linkNegozi = urlNeiNegozi({
     capo,
@@ -139,31 +143,26 @@ export default function Cerca() {
   return (
     <div className="wrap" style={{ paddingTop: 48, paddingBottom: 48, maxWidth: 760 }}>
       <h1 className="h2">Cerca un capo</h1>
-      <p className="muted" style={{ maxWidth: "48ch" }}>
-        Descrivi quello che cerchi come lo diresti a voce. Ci pensiamo noi a trasformarlo in una
-        ricerca precisa, dentro la tua fascia di prezzo e solo nei negozi che abbiamo scelto.
-      </p>
+      <p className="muted" style={{ margin: "8px 0 0" }}>Descrivilo come lo diresti a voce.</p>
 
-      <div style={{ display: "grid", gap: 16, marginTop: 28 }}>
-        <label className="field">
-          <span className="label">Che capo cerchi</span>
+      <div style={{ display: "grid", gap: 22, marginTop: 24 }}>
+        <div>
           <input
             className="control"
+            aria-label="Che capo cerchi"
             value={capo}
             onChange={(e) => setCapo(e.target.value)}
-            placeholder="es. giubbino North Face, jeans baggy chiaro, décolleté nere"
+            placeholder="es. jeans baggy chiaro, décolleté nere"
           />
-          <span className="muted" style={{ fontSize: 12, display: "block", marginTop: 8 }}>
-            Scrivi anche una marca precisa: se in catalogo non c’è, i tasti in fondo la cercano
-            fuori, ristretta ai negozi scelti.
-          </span>
-        </label>
+          <Perche etichetta="Posso scrivere una marca?">
+            Sì: se in catalogo non c’è, i link in fondo alla pagina la cercano fuori, ristretta ai
+            negozi scelti.
+          </Perche>
+        </div>
 
         {tagli.length ? (
           <div>
-            <span className="label" style={{ display: "block", marginBottom: 8 }}>
-              Cosa si porta adesso
-            </span>
+            <span className="label">Di moda adesso</span>
             <div className="chips">
               {tagli.slice(0, 8).map((t) => (
                 <button
@@ -171,114 +170,115 @@ export default function Cerca() {
                   type="button"
                   className="chip"
                   onClick={() => setCapo((c) => (c.toLowerCase().includes(t.taglio.toLowerCase()) ? c : `${c} ${t.taglio}`.trim()))}
-                  style={{ cursor: "pointer" }}
                 >
                   {t.taglio}
                   <span className="muted" style={{ marginLeft: 6, fontSize: 11 }}>{t.quanti}</span>
                 </button>
               ))}
             </div>
-            <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-              Non è un’opinione: è quanti capi di quel taglio i negozi hanno in vendita
-              in questo momento, contati sul catalogo.
-            </p>
+            <Perche etichetta="Come lo sappiamo?">
+              Non è un’opinione: è quanti capi di quel taglio i negozi hanno in vendita in questo
+              momento, contati sul catalogo.
+            </Perche>
           </div>
         ) : null}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-          <label className="field">
-            <span className="label">Colore</span>
-            {palette.length ? (
-              <select className="control" value={colore} onChange={(e) => setColore(e.target.value)}>
-                <option value="">Qualsiasi</option>
-                {palette.map((c) => (
-                  <option key={c.hex} value={c.name}>{c.name}</option>
-                ))}
-              </select>
-            ) : (
-              <input
-                className="control"
-                value={colore}
-                onChange={(e) => setColore(e.target.value)}
-                placeholder="es. blu notte"
-              />
-            )}
-          </label>
-
-          <label className="field">
-            <span className="label">Taglia</span>
-            <input
-              className="control"
-              value={taglia}
-              onChange={(e) => setTaglia(e.target.value)}
-              placeholder="es. 44"
-            />
-          </label>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-          <label className="field">
-            <span className="label">Prezzo minimo (€)</span>
-            <input className="control" inputMode="numeric" value={min} onChange={(e) => setMin(soloCifre(e.target.value, 6))} placeholder="—" />
-          </label>
-          <label className="field">
-            <span className="label">Prezzo massimo (€)</span>
-            <input className="control" inputMode="numeric" value={max} onChange={(e) => setMax(soloCifre(e.target.value, 6))} placeholder="es. 80" />
-          </label>
-        </div>
-
-        <div>
-          <span className="label" style={{ display: "block", marginBottom: 8 }}>Per chi</span>
-          <div className="chips">
-            {[["uomo", "Uomo"], ["donna", "Donna"], ["", "Tutti"]].map(([id, nome]) => (
-              <button key={id || "tutti"} type="button" className="chip" onClick={() => setGenere(id)}
-                style={{ cursor: "pointer", background: genere === id ? "var(--ink)" : undefined, color: genere === id ? "var(--paper)" : undefined, borderColor: genere === id ? "var(--ink)" : undefined }}>
-                {nome}
-              </button>
-            ))}
-          </div>
-          <p className="muted" style={{ fontSize: 12, marginTop: 8, lineHeight: 1.45 }}>
-            Parte da come ti sei presentato nel profilo. Restano fuori i capi dell&apos;altro sesso e
-            quelli da bambino — anche quando il negozio non lo scrive: una gonna la riconosciamo dal
-            nome. Le sneaker, gli zaini e i berretti restano, perché non sono di nessun sesso.
+        {!palette.length ? (
+          <p className="muted" style={{ fontSize: 14, margin: 0 }}>
+            <Link href="/start" style={{ color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>Fai l’analisi</Link> e qui troverai i tuoi colori già pronti.
           </p>
-        </div>
+        ) : null}
 
-        <label style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <input type="checkbox" checked={escludiFast} onChange={(e) => setEscludiFast(e.target.checked)} />
-          <span className="muted">Escludi il fast fashion dalla ricerca</span>
-        </label>
-      </div>
+        {/* I filtri in un pannello chiuso: aperti erano mezza pagina fra la
+            ricerca e i risultati. Da chiuso dice quali sono accesi, perché il
+            genere e il prezzo arrivano dal profilo e chi non li ha messi lui
+            non sa che ci sono. */}
+        <details className="filtri">
+          <summary>
+            <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: 500 }}>
+              <span>Filtri{attivi.length ? ` · ${attivi.length} ${attivi.length === 1 ? "attivo" : "attivi"}` : ""}</span>
+              <span className="segno" aria-hidden="true">+</span>
+            </span>
+            {attivi.length ? <span className="muted" style={{ fontSize: 13 }}>{attivi.join(" · ")}</span> : null}
+          </summary>
 
-      {palette.length ? (
-        <p className="muted" style={{ fontSize: 13, marginTop: 18 }}>
-          I colori proposti sono quelli della tua palette. Attenzione però: Google cerca <em>parole</em>,
-          non colori. Due capi chiamati “{palette[0].name}” possono essere tonalità diverse — la
-          corrispondenza esatta arriverà col catalogo.
-        </p>
-      ) : (
-        <p className="muted" style={{ fontSize: 13, marginTop: 18 }}>
-          <Link href="/start" style={{ color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>Fai l’analisi</Link> e qui troverai i tuoi colori già pronti.
-        </p>
-      )}
+          <div style={{ display: "grid", gap: 18, paddingBottom: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <label>
+                <span className="label">Colore</span>
+                {palette.length ? (
+                  <select className="control" value={colore} onChange={(e) => setColore(e.target.value)}>
+                    <option value="">Qualsiasi</option>
+                    {palette.map((c) => (
+                      <option key={c.hex} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input className="control" value={colore} onChange={(e) => setColore(e.target.value)} placeholder="es. blu notte" />
+                )}
+              </label>
+              <label>
+                <span className="label">Taglia</span>
+                <input className="control" value={taglia} onChange={(e) => setTaglia(e.target.value)} placeholder="es. 44" />
+              </label>
+            </div>
 
-      {stiliDisponibili.length ? (
-        <div style={{ marginTop: 26 }}>
-          <span className="label" style={{ display: "block", marginBottom: 8 }}>Filtra per stile</span>
-          <div className="chips">
-            <button type="button" className="chip" onClick={() => setStile("")}
-              style={{ cursor: "pointer", background: stile ? undefined : "var(--ink)", color: stile ? undefined : "var(--paper)" }}>
-              Tutti
-            </button>
-            {stiliDisponibili.map((n) => (
-              <button key={n} type="button" className="chip" onClick={() => setStile(n === stile ? "" : n)}
-                style={{ cursor: "pointer", background: n === stile ? "var(--ink)" : undefined, color: n === stile ? "var(--paper)" : undefined }}>
-                {n}
-              </button>
-            ))}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <label>
+                <span className="label">Prezzo da (€)</span>
+                <input className="control" inputMode="numeric" value={min} onChange={(e) => setMin(soloCifre(e.target.value, 6))} placeholder="—" />
+              </label>
+              <label>
+                <span className="label">Fino a (€)</span>
+                <input className="control" inputMode="numeric" value={max} onChange={(e) => setMax(soloCifre(e.target.value, 6))} placeholder="es. 80" />
+              </label>
+            </div>
+
+            <div>
+              <span className="label">Per chi</span>
+              <div className="chips">
+                {[["uomo", "Uomo"], ["donna", "Donna"], ["", "Tutti"]].map(([id, nome]) => (
+                  <button key={id || "tutti"} type="button" className="chip" aria-pressed={genere === id} onClick={() => setGenere(id)}>
+                    {nome}
+                  </button>
+                ))}
+              </div>
+              <Perche etichetta="Cosa resta fuori?">
+                Parte da come ti sei presentato nel profilo. Restano fuori i capi dell&apos;altro sesso e
+                quelli da bambino — anche quando il negozio non lo scrive: una gonna la riconosciamo dal
+                nome. Le sneaker, gli zaini e i berretti restano, perché non sono di nessun sesso.
+              </Perche>
+            </div>
+
+            {stiliDisponibili.length ? (
+              <div>
+                <span className="label">Stile</span>
+                <div className="chips">
+                  <button type="button" className="chip" aria-pressed={!stile} onClick={() => setStile("")}>Tutti</button>
+                  {stiliDisponibili.map((n) => (
+                    <button key={n} type="button" className="chip" aria-pressed={n === stile} onClick={() => setStile(n === stile ? "" : n)}>
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <label style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <input type="checkbox" checked={escludiFast} onChange={(e) => setEscludiFast(e.target.checked)} />
+              <span>Escludi il fast fashion</span>
+            </label>
+
+            {palette.length ? (
+              <Perche etichetta="Perché il colore non sempre torna?">
+                I colori proposti sono quelli della tua palette. I link verso Google però cercano
+                <em> parole</em>, non colori: due capi chiamati “{palette[0].name}” possono essere tonalità
+                diverse.
+              </Perche>
+            ) : null}
           </div>
-        </div>
-      ) : null}
+        </details>
+      </div>
 
       {(cercando || capi.length > 0) && (
         <section style={{ marginTop: 34 }}>

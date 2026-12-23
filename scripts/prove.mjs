@@ -22,6 +22,7 @@ import { normalizzaRichiesta } from "@/lib/richiesta";
 import { gruppiPerRicerca, paroleEspanse, regoleDa } from "@/lib/sinonimi";
 import { capiDelloStile, paroleDelloStile } from "@/lib/stiliCapi";
 import { soloCifre } from "@/lib/numeri";
+import { riassuntoFiltri } from "@/lib/filtri";
 import { conQuote } from "@/lib/tendenze";
 import { mostraIlCampo, spegniFinoA } from "@/lib/chiediAParole";
 import { doveMandare, identificativoDa } from "@/lib/session";
@@ -2938,4 +2939,22 @@ test("un fornitore lento non si aspetta oltre il tempo che resta", async () => {
   const lento = new Promise((si) => setTimeout(() => si("tardi"), 500));
   await assert.rejects(conScadenza(lento, 30, "gemini"), /gemini: tempo finito/);
   assert.equal(await conScadenza(Promise.resolve("ok"), 30, "groq"), "ok");
+});
+
+// --------------------------------------------------------------------------
+// I filtri di Cerca, chiusi in un pannello: da chiuso deve dire quali sono
+// attivi, altrimenti un risultato filtrato non si capisce.
+// --------------------------------------------------------------------------
+test("i filtri attivi si leggono in una riga", () => {
+  assert.deepEqual(riassuntoFiltri({ escludiFast: true }), []);
+  assert.deepEqual(
+    riassuntoFiltri({ genere: "donna", min: "20", max: "80", escludiFast: true }),
+    ["Donna", "20–80 €"],
+  );
+  assert.deepEqual(riassuntoFiltri({ max: "80", escludiFast: true }), ["fino a 80 €"]);
+  assert.deepEqual(riassuntoFiltri({ min: "30", escludiFast: true }), ["da 30 €"]);
+  assert.deepEqual(
+    riassuntoFiltri({ colore: "Blu notte", taglia: " 44 ", stile: "Minimal", escludiFast: false }),
+    ["blu notte", "taglia 44", "Minimal", "anche fast fashion"],
+  );
 });
