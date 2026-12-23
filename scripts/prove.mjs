@@ -2978,3 +2978,15 @@ test("l'armadio ha tre schede", () => {
   const armadio = SEZIONI.find((s) => s.href === "/armadio");
   assert.deepEqual(armadio.schede.map((s) => s.label), ["I miei capi", "Preferiti", "Completi"]);
 });
+
+test("d'inverno niente bermuda, sandali o costumi fra i capi proposti", () => {
+  const inverno = PERIODI.find((p) => p.id === "inverno");
+  for (const t of ["Bermuda in lino", "Sandali con tacco", "Leather sandals", "Swim shorts", "Bikini a triangolo", "Boxer mare in microfibra", "Camicia in linen"]) {
+    assert.equal(adattoAlPeriodo(t, inverno), false, t);
+  }
+  for (const t of ["Cappotto in lana", "Maglione a trecce", "Stivaletti in pelle", "Sciarpa blu oltremare"]) {
+    assert.equal(adattoAlPeriodo(t, inverno), true, t);
+  }
+  const autunno = PERIODI.find((p) => p.id === "autunno");
+  assert.equal(adattoAlPeriodo("Sandali flat", autunno), false);
+});

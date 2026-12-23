@@ -4,7 +4,7 @@ import { readJson } from "@/lib/authServer";
 import { paroleDellaFamiglia, paroleDelloStile } from "@/lib/stiliCapi";
 import { arricchisci, coloriVoluti, distribuisci, perChiCerca, senzaDoppioni } from "@/lib/capiPalette";
 import { esisteNellaTuaTaglia, taglieDa } from "@/lib/taglie";
-import { ruoloDelCapo } from "@/lib/periodiAnno";
+import { PERIODI, adattoAlPeriodo, periodoCorrente, ruoloDelCapo } from "@/lib/periodiAnno";
 
 export const runtime = "nodejs";
 
@@ -68,10 +68,18 @@ export async function POST(req) {
   // reggiseni sotto i suoi stili, e nessuno deve trovarci scarpe da neonato.
   // Il genere scritto nel catalogo manca su un capo su tre, quindi non basta
   // chiederlo al database: qui si guarda anche cosa dice il titolo.
+  // E solo cose da questa stagione. A dicembre la prima pagina dell'app
+  // proponeva bermuda: il colore era giusto, il mese no. I completi questo
+  // filtro ce l'avevano già; qui mancava, ed è la pagina che si vede per prima.
+  // Il mese lo decide il server: in Italia sbaglia al più di un'ora o due,
+  // la notte in cui cambia il mese.
+  const periodo = PERIODI.find((p) => p.id === periodoCorrente());
+
   const capi = perChiCerca(
     senzaDoppioni(
       arricchisci(data, voluti)
-        .filter((c) => ruoloDelCapo(c.titolo, c.categoria) && esisteNellaTuaTaglia(c, tue))
+        .filter((c) => ruoloDelCapo(c.titolo, c.categoria) && esisteNellaTuaTaglia(c, tue)
+          && adattoAlPeriodo(c.titolo, periodo))
         .sort((a, b) => a.scarto - b.scarto),
     ),
     genere,
