@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import MappaNegozi from "@/components/MappaNegozi";
+import Perche from "@/components/Perche";
 
 // I negozi di vestiti qui intorno.
 //
@@ -119,11 +120,11 @@ export default function Vicini() {
           >
             {stato === "cerco" ? "Cerco…" : "Guarda cosa c'è vicino"}
           </button>
-          <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+          <Perche etichetta="Cosa succede alla mia posizione?">
             Il telefono ti chiederà il permesso. La posizione la arrotondiamo a cento metri prima di
             usarla e non la salviamo da nessuna parte. La mappa la disegna OpenStreetMap: per farlo vede
             la zona che stai guardando, come qualunque mappa.
-          </p>
+          </Perche>
         </>
       ) : null}
 

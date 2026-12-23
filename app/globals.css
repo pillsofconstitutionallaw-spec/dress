@@ -503,3 +503,16 @@ select.control { appearance: none; background-image: linear-gradient(45deg, tran
 .scelta[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .scelta .detta { display: block; font-size: 13px; color: var(--greige); margin-top: 3px; }
 .scelta[aria-pressed="true"] .detta { color: rgba(255,255,255,0.75); }
+
+/* «Perché?»: components/Perche.js. */
+.perche { margin-top: 8px; font-size: 13px; color: var(--greige); }
+.perche > summary {
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 0;
+}
+.perche > summary::-webkit-details-marker { display: none; }
+.perche > div { margin-top: 6px; line-height: 1.55; max-width: 60ch; }
